@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "motion-studio",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "blip-toast-motion", "exec", "remotion", "studio", "--no-open", "--port", "3123"],
+      "port": 3123
+    }
+  ]
+}
