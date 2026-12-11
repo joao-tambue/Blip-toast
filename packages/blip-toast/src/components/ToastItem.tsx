@@ -44,6 +44,13 @@ export const ToastItem: React.FC<ToastItemProps> = ({
   const [description, setDescription] = useState(options.description);
   const [action, setAction] = useState(options.action);
   const [isDismissing, setIsDismissing] = useState(false);
+  const dismissStartedRef = useRef(false);
+  const autoDismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    dismissStartedRef.current = false;
+    setIsDismissing(false);
+  }, [toast.id]);
 
   useEffect(() => {
     setPhase(options.variant || 'default');
@@ -65,6 +72,8 @@ export const ToastItem: React.FC<ToastItemProps> = ({
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.95)).current;
   const shakeAnim = useRef(new Animated.Value(0)).current;
+  const phaseAnim = useRef(new Animated.Value(1)).current;
+  const lastPhaseRef = useRef<ToastPhase>(phase);
 
   // Resolve preset
   const presetConfig = options.preset ? animationPresets[options.preset] : undefined;
@@ -136,6 +145,27 @@ export const ToastItem: React.FC<ToastItemProps> = ({
     }
   }, [shouldExpand, isDismissing, expandAnim, bounceVal]);
 
+  useEffect(() => {
+    if (lastPhaseRef.current === phase) return;
+    lastPhaseRef.current = phase;
+
+    phaseAnim.stopAnimation();
+    Animated.sequence([
+      Animated.timing(phaseAnim, {
+        toValue: 0.96,
+        duration: 90,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.spring(phaseAnim, {
+        toValue: 1,
+        tension: 260,
+        friction: 18,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [phase, phaseAnim]);
+
   // Error shake animation
   useEffect(() => {
     if (phase === 'error' && !isDismissing) {
@@ -169,30 +199,56 @@ export const ToastItem: React.FC<ToastItemProps> = ({
     }
   }, [phase, isDismissing, shakeAnim]);
 
+  useEffect(() => {
+    return () => {
+      if (autoDismissTimerRef.current) {
+        clearTimeout(autoDismissTimerRef.current);
+      }
+    };
+  }, []);
+
   // Auto dismiss
   useEffect(() => {
+    if (autoDismissTimerRef.current) {
+      clearTimeout(autoDismissTimerRef.current);
+      autoDismissTimerRef.current = null;
+    }
+
     const duration = resolveDisplayDuration(options);
     if (duration === Infinity) return;
 
-    const timer = setTimeout(() => {
+    autoDismissTimerRef.current = setTimeout(() => {
       handleDismiss();
     }, duration);
 
-    return () => clearTimeout(timer);
+    return () => {
+      if (autoDismissTimerRef.current) {
+        clearTimeout(autoDismissTimerRef.current);
+        autoDismissTimerRef.current = null;
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [toast.id, options.duration, options.timing?.displayDuration, phase]);
 
   const handleDismiss = () => {
+    if (dismissStartedRef.current) return;
+    dismissStartedRef.current = true;
+    if (autoDismissTimerRef.current) {
+      clearTimeout(autoDismissTimerRef.current);
+      autoDismissTimerRef.current = null;
+    }
     setIsDismissing(true);
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 0,
-        duration: 200,
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.timing(scaleAnim, {
-        toValue: 0.95,
-        duration: 200,
+        toValue: 0.92,
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
     ]).start(() => {
@@ -271,7 +327,9 @@ export const ToastItem: React.FC<ToastItemProps> = ({
         accessible={true}
         accessibilityRole={accessibilityRole}
       >
-        {renderToast(renderProps)}
+        <Animated.View style={{ transform: [{ scale: phaseAnim }] }}>
+          {renderToast(renderProps)}
+        </Animated.View>
       </Animated.View>
     );
   }
@@ -295,10 +353,10 @@ export const ToastItem: React.FC<ToastItemProps> = ({
       accessible={true}
       accessibilityRole={accessibilityRole}
     >
-      <View
+      <Animated.View
         style={[
           defaultToastStyles.content,
-          { backgroundColor: colors.surface, borderRadius: 20 },
+          { backgroundColor: colors.surface, borderRadius: 20, transform: [{ scale: phaseAnim }] },
           styleOverrides?.content,
         ]}
       >
@@ -360,7 +418,7 @@ export const ToastItem: React.FC<ToastItemProps> = ({
         )}
 
         {progressNode}
-      </View>
+      </Animated.View>
     </Animated.View>
   );
 };
