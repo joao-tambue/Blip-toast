@@ -1,72 +1,50 @@
 # Blip Toast
 
+[![npm version](https://img.shields.io/npm/v/blip-toast.svg)](https://www.npmjs.com/package/blip-toast)
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://choosealicense.com/licenses/mit/)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
 
-Toast notifications for React Native.
+Modern toast notifications for React Native — smooth animations, promise states, and a headless, fully customizable layout. Works on iOS, Android, and Web.
 
 ## Features
 
-| Feature              | Description                                             |
-| -------------------- | ------------------------------------------------------- |
-| Beautiful Animations | Smooth transitions powered by React Native Animated API |
-| Multiple Variants    | Default, success, error, warning, and info toasts       |
-| Flexible Positioning | Top, bottom, and corner positions (6 positions)         |
-| Interactive          | Swipe to dismiss, action buttons, and press handlers    |
-| Highly Customizable  | Themes, durations, and custom content                   |
-| Cross-Platform       | Works on iOS, Android, and Web                          |
-| Lightweight          | Minimal bundle size with tree-shaking support           |
-| Headless API         | Full control over toast rendering                       |
-| Future-Ready         | Prepared for Reanimated, Gesture Handler, and more      |
+- **Animated stack** — smooth enter/exit and stacked layout powered by the Animated API
+- **Variants** — `default`, `success`, `error`, `warning`, `info`, and `loading`
+- **Promise toasts** — `toast.promise()` with loading → success/error morphing
+- **Flexible positioning** — top, bottom, and corner positions
+- **Interactive** — action buttons, press handlers, and auto-dismiss with progress
+- **Customizable** — themes, durations, colors, animation presets, and custom icons
+- **Headless layout** — restyle via `styles`, swap pieces via `slots`, or own the card with `renderToast`
+- **Cross-platform** — iOS, Android, and React Native Web
+- **Lightweight** — tree-shakeable, minimal footprint
 
 ## Installation
 
 ```bash
-# Using npm
-npm install blip-toast
-
-# Using yarn
-yarn add blip-toast
-
-# Using pnpm
-pnpm add blip-toast
+npm install blip-toast react-native-svg
 ```
-
-### Install from GitHub
 
 ```bash
-# Using npm
-npm install joao-tambue/Blip-toast#v0.1.0
+# yarn
+yarn add blip-toast react-native-svg
 
-# Using yarn
-yarn add joao-tambue/Blip-toast#v0.1.0
-
-# Using pnpm
-pnpm add joao-tambue/Blip-toast#v0.1.0
-
-# Using bun
-bun add joao-tambue/Blip-toast#v0.1.0
+# pnpm
+pnpm add blip-toast react-native-svg
 ```
 
-### Peer Dependencies
-
-Make sure you have the following installed:
-
-```bash
-npm install react-native-svg
-```
-
-`react` and `react-native` are also required (usually already installed in your project).
+`react` and `react-native` are peer dependencies and are expected to already be in your app.
 
 ## Quick Start
+
+Mount one `ToastContainer` near the root, then call `toast` from anywhere.
 
 ```tsx
 import toast, { ToastContainer } from 'blip-toast';
 
-function App() {
+export default function App() {
   return (
     <>
-      <Button title="Show Toast" onPress={() => toast('Hello World!')} />
+      <Button title="Show toast" onPress={() => toast('Hello, world!')} />
       <ToastContainer />
     </>
   );
@@ -75,174 +53,125 @@ function App() {
 
 ## Usage
 
-### Basic Toast
-
 ```tsx
-toast('This is a toast message');
+toast('Saved');
+toast.success('Profile updated');
+toast.error('Something went wrong');
+toast.warning('Low storage');
+toast.info('New message');
 ```
 
-### Variants
+### With options
 
 ```tsx
-toast.success('Success!');
-toast.error('Error!');
-toast.warning('Warning!');
-toast.info('Info');
-```
-
-### With Options
-
-```tsx
-toast('Hello!', {
-  description: 'This is a description',
+toast.error('Something went wrong', {
+  description: 'Please try again.',
   duration: 5000,
-  dismissible: true,
   position: 'top-right',
 });
 ```
 
-### With Action
+### With action
 
 ```tsx
 toast('File deleted', {
   action: {
     label: 'Undo',
-    onPress: () => handleUndo(),
+    onPress: () => restoreFile(),
   },
 });
 ```
 
-### Promise Toast
+### Promise
 
 ```tsx
 toast.promise(saveData(), {
-  loading: 'Saving...',
-  success: 'Data saved!',
-  error: 'Failed to save data',
+  loading: 'Saving…',
+  success: 'Saved successfully',
+  error: 'Unable to save data',
 });
 ```
 
-### Update Toast
+### Update & dismiss
 
 ```tsx
-const t = toast('Loading...');
-toast.update(t.id, { variant: 'success', title: 'Done!' });
+const t = toast('Uploading…');
+
+toast.update(t.id, { title: 'Upload complete', variant: 'success' });
+
+t.dismiss(); // dismiss one
+toast.dismissAll(); // dismiss all
 ```
 
-### Dismiss Toasts
+### Custom layout
 
-```tsx
-const t = toast('Hello!');
-t.dismiss(); // Dismiss specific toast
-
-toast.dismissAll(); // Dismiss all toasts
-```
-
-### Custom Layout
-
-Reshape the toast UI for your project while keeping every behaviour (animations,
-timing, promise morphing, swipe, accessibility). Three composable tiers, on
-`<ToastContainer>` or app-wide via `<ToastConfigProvider>` (container props win):
+Reshape the toast UI without giving up animations, timing, promise morphing, or accessibility. Three composable tiers, per `<ToastContainer>` or app-wide via `<ToastConfigProvider>` (container props win):
 
 ```tsx
 import { ToastContainer, ToastConfigProvider } from 'blip-toast';
 
-// styles — re-skin slots
-<ToastContainer styles={{ content: { borderRadius: 12 } }} />;
+// 1. Re-skin with style overrides
+<ToastContainer styles={{ content: { borderRadius: 12 }, title: { fontSize: 15 } }} />;
 
-// slots — swap a piece
+// 2. Swap a piece
 <ToastContainer slots={{ Icon: MyIcon, ActionButton: MyButton }} />;
 
-// renderToast — own the inner card; helpers keep the essence one call away
+// 3. Own the inner card (behavior stays built-in)
 <ToastContainer
-  renderToast={({ title, colors, icon, progressBar, runAction, action }) => (
+  renderToast={({ title, description, colors, icon, progressBar, runAction, action }) => (
     <View style={{ backgroundColor: colors.background, padding: 14, borderRadius: 16 }}>
       {icon}
-      <Text style={{ color: colors.accent }}>{title}</Text>
-      {action && <Pressable onPress={runAction}><Text>{action.label}</Text></Pressable>}
+      <Text style={{ color: colors.accent, fontWeight: '700' }}>{title}</Text>
+      {description ? <Text style={{ color: colors.text }}>{description}</Text> : null}
+      {action ? (
+        <Pressable onPress={runAction}>
+          <Text>{action.label}</Text>
+        </Pressable>
+      ) : null}
       {progressBar}
     </View>
   )}
 />;
 
-// configure once at the root
+// Configure once at the root
 <ToastConfigProvider config={{ renderToast: MyToast }}>
   <App />
   <ToastContainer />
 </ToastConfigProvider>;
 ```
 
-## Props
+## Options
 
-| Prop             | Type                                                                                | Default     | Description                |
-| ---------------- | ----------------------------------------------------------------------------------- | ----------- | -------------------------- |
-| `title`          | `string`                                                                            | -           | Toast message              |
-| `description`    | `string`                                                                            | -           | Additional description     |
-| `variant`        | `'default' \| 'success' \| 'error' \| 'warning' \| 'info'`                          | `'default'` | Visual style               |
-| `duration`       | `number`                                                                            | `4000`      | Auto-dismiss duration (ms) |
-| `position`       | `'top' \| 'bottom' \| 'top-left' \| 'top-right' \| 'bottom-left' \| 'bottom-right'` | `'bottom'`  | Screen position            |
-| `dismissible`    | `boolean`                                                                           | `true`      | Can be dismissed by user   |
-| `swipeToDismiss` | `boolean`                                                                           | `true`      | Swipe gesture to dismiss   |
-| `onDismiss`      | `() => void`                                                                        | -           | Callback on dismiss        |
-| `onPress`        | `() => void`                                                                        | -           | Callback on press          |
-| `icon`           | `ReactNode`                                                                         | -           | Custom icon                |
-| `action`         | `{ label: string; onPress: () => void }`                                            | -           | Action button              |
-| `fillColor`      | `string`                                                                            | -           | Custom fill color          |
-| `borderColor`    | `string`                                                                            | -           | Custom border color        |
-| `classNames`     | `ToastClassNames`                                                                   | -           | Custom class names         |
+| Option         | Type                                                                                | Default     | Description                              |
+| -------------- | ----------------------------------------------------------------------------------- | ----------- | ---------------------------------------- |
+| `title`        | `string`                                                                            | -           | Toast message                            |
+| `description`  | `string`                                                                            | -           | Supporting text                          |
+| `variant`      | `'default' \| 'success' \| 'error' \| 'warning' \| 'info' \| 'loading'`             | `'default'` | Visual style                             |
+| `duration`     | `number`                                                                            | `4000`      | Auto-dismiss (ms), `Infinity` to persist |
+| `position`     | `'top' \| 'bottom' \| 'top-left' \| 'top-right' \| 'bottom-left' \| 'bottom-right'` | `'bottom'`  | Screen position                          |
+| `dismissible`  | `boolean`                                                                           | `true`      | Allow user dismissal                     |
+| `onDismiss`    | `() => void`                                                                        | -           | Called on dismiss                        |
+| `onPress`      | `() => void`                                                                        | -           | Called on press                          |
+| `icon`         | `ReactNode`                                                                         | -           | Custom icon                              |
+| `action`       | `{ label: string; onPress: () => void }`                                            | -           | Action button                            |
+| `preset`       | `'smooth' \| 'bouncy' \| 'subtle' \| 'snappy'`                                      | -           | Animation preset                         |
+| `theme`        | `'light' \| 'dark'`                                                                 | -           | Per-toast theme                          |
+| `showProgress` | `boolean`                                                                           | `false`     | Show progress bar                        |
 
 ## Hooks
-
-### useToasts
 
 ```tsx
 import { useToasts } from 'blip-toast';
 
 function ToastList() {
   const toasts = useToasts();
-
-  return (
-    <View>
-      {toasts.map((toast) => (
-        <Text key={toast.id}>{toast.options.title}</Text>
-      ))}
-    </View>
-  );
+  return toasts.map((t) => <Text key={t.id}>{t.options.title}</Text>);
 }
 ```
 
-## Animation Presets
-
-```tsx
-import { animationPresets } from 'blip-toast';
-
-// Available presets: smooth, bouncy, subtle, snappy
-```
-
-## Architecture
-
-Blip Toast is built with a modular architecture:
-
-- **Core** - Toast manager and state management
-- **Components** - Pre-built UI components (ToastContainer, ToastItem, ProgressBar)
-- **Hooks** - React hooks for state access (`useToasts`)
-- **Animations** - Animation utilities and presets
-- **Icons** - SVG icons for each variant
-- **Utils** - Helper functions (generateId, clamp, sleep)
-
-## Roadmap
-
-- [ ] React Native Reanimated support
-- [ ] React Native Gesture Handler integration
-- [ ] Queue management system
-- [x] Headless API (`renderToast` / `slots` / `styles`)
-- [ ] Dynamic Island mode (iOS)
-- [ ] Custom themes
-- [ ] Stack traces
-
 ## Contributing
 
-Contributions are welcome! Please read our [Contributing Guide](CONTRIBUTING.md) first.
+Contributions are welcome — see the [Contributing Guide](CONTRIBUTING.md).
 
 ## License
 
