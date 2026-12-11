@@ -70,14 +70,6 @@ class ToastManager {
 
     this.notify();
 
-    // Auto dismiss is handled by ToastItem component for animation support
-    // But we still set a fallback timer
-    if (duration > 0 && duration !== Infinity) {
-      setTimeout(() => {
-        this.dismiss(id);
-      }, duration + 2000); // Extra 2s for collapse animation
-    }
-
     return toast;
   }
 
@@ -103,9 +95,8 @@ class ToastManager {
     // Handle promise resolution
     promise
       .then((result) => {
-        const successTitle = typeof data.success === 'function'
-          ? data.success(result)
-          : data.success;
+        const successTitle =
+          typeof data.success === 'function' ? data.success(result) : data.success;
         const successDesc = data.description?.success
           ? typeof data.description.success === 'function'
             ? data.description.success(result)
@@ -117,18 +108,11 @@ class ToastManager {
           description: successDesc,
           variant: 'success',
           action: data.action?.success,
-          duration: 4000,
+          duration: data.timing?.displayDuration ?? 4000,
         });
-
-        // Auto dismiss after update
-        setTimeout(() => {
-          this.dismiss(id);
-        }, 4000);
       })
       .catch((error) => {
-        const errorTitle = typeof data.error === 'function'
-          ? data.error(error)
-          : data.error;
+        const errorTitle = typeof data.error === 'function' ? data.error(error) : data.error;
         const errorDesc = data.description?.error
           ? typeof data.description.error === 'function'
             ? data.description.error(error)
@@ -140,13 +124,8 @@ class ToastManager {
           description: errorDesc,
           variant: 'error',
           action: data.action?.error,
-          duration: 4000,
+          duration: data.timing?.displayDuration ?? 4000,
         });
-
-        // Auto dismiss after update
-        setTimeout(() => {
-          this.dismiss(id);
-        }, 4000);
       });
 
     return toast;
